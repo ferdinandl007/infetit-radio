@@ -2,6 +2,10 @@
 
 **An open-source AI music player and generative radio for iPhone, iPad, and Mac.** Describe a song or shape a station, then make music locally with YuE2, SwiftUI, Core ML, and Metal.
 
+[![Download for Mac](https://img.shields.io/badge/Download_for_Mac-0969da?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ferdinandl007/infetit-radio/releases/download/v1.0/infetit-radio-1.0-macos-arm64.zip)
+
+Requires an Apple silicon Mac with macOS 15 or later.
+
 infetit radio is an experimental native app for exploring what a music player feels like when you can change the music itself. Choose a mood, adjust the instruments, and let Radio prepare the next track—or start with your own idea and lyrics.
 
 <p align="center">
@@ -12,8 +16,6 @@ infetit radio is an experimental native app for exploring what a music player fe
   <img src="Screenshots/sounds.png" alt="infetit radio sound editor for shaping a station" width="30%" />
 </p>
 <p align="center"><em>Pick a station. Shape the sound. Hear what comes next.</em></p>
-
-> **Early prototype:** Use [Quick install](#quick-install) to build infetit radio and download the models for local music generation.
 
 ## What you can do
 
@@ -37,7 +39,7 @@ These screenshots show an earlier prototype using sample audio. The current gene
 
 ### Requirements
 
-- Xcode with a recent Swift toolchain; the packages use Swift 6.2 or later.
+- For source builds, Xcode with Swift 6.2 or later.
 - iOS or iPadOS 18+, or macOS 15+.
 - For music generation, compatible YuE2 model assets prepared for the target device. The model weights and compiled assets are **not** included in this repository.
 
