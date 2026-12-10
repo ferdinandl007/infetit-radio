@@ -6,15 +6,24 @@ import YuE2Kit
 
 @main
 struct MusicCLI {
+    static let setup = "python3 Scripts/install_models.py --cli"
     static let help = """
         vibeplayer-music transcribe AUDIO --out SCORE.abc [--reference-assets DIRECTORY]
         vibeplayer-music render --style TEXT --out DIRECTORY [--lyrics FILE] [--score SCORE.abc]
                                [--seconds 300] [--steps 8] [--seed SEED] [--native-assets DIRECTORY]
 
-        Transcribe writes a melody score. Render creates a new directory with song.wav and score.abc.
-        Supply --score to render an edited or transcribed score, or omit it to compose a new score.
-        Supply a UTF-8 lyrics file for vocals. With no lyrics file, render requests an instrumental.
+        First-time setup from the repository root:
+          \(setup)
+        Setup builds the CLI and installs the models, runtime, and melody tools.
+
+        Use a recording as a melody guide:
+          vibeplayer-music transcribe reference.m4a --out melody.abc
+          vibeplayer-music render --score melody.abc --style "acoustic soul" --seconds 20 --out take
+
+        Omit --score to compose a melody. Use --lyrics FILE for sung words and --style to
+        describe the voice. Voice cloning from a reference recording is unavailable.
         Successful commands print a JSON object with absolute artifact paths.
+        Render creates a new directory with song.wav and score.abc.
         """
 
     static func main() async {
@@ -33,7 +42,11 @@ struct MusicCLI {
                 guard output.pathExtension.lowercased() == "abc" else { throw Failure("Use an .abc output path.") }
                 try requireNewPath(output)
                 let directory = options["reference-assets"].map { URL(fileURLWithPath: $0) } ?? YuE2Transcriber.defaultDirectory
-                let score = try await YuE2Transcriber(directory: directory).transcribe(URL(fileURLWithPath: input))
+                let transcriber = YuE2Transcriber(directory: directory)
+                guard transcriber.isAvailable else {
+                    throw Failure("SheetSage2 tools are missing from \(directory.path). Run \(setup) from the repository root or use --reference-assets.")
+                }
+                let score = try await transcriber.transcribe(URL(fileURLWithPath: input))
                 try Data(score.notation.utf8).write(to: output, options: .withoutOverwriting)
                 try report(["score": output.path])
             case "render":
@@ -74,7 +87,7 @@ struct MusicCLI {
             .map { root.appendingPathComponent($0) }
             .first { FileManager.default.isReadableFile(atPath: $0.path) }
         guard let library, FileManager.default.isReadableFile(atPath: spec.path) else {
-            throw Failure("Install the native Mac YuE2 runtime and weights, or pass --native-assets.")
+            throw Failure("YuE2 runtime or model spec missing from \(root.path). Run \(setup) from the repository root or use --native-assets.")
         }
         let engine = try await YuE2Engine.load(library: library, weights: weights, modelSpec: spec)
         let direction = options["lyrics"] == nil ? "instrumental, \(style)" : style

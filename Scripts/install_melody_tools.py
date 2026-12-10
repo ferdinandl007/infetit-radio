@@ -26,6 +26,11 @@ def install_transcriber(directory):
         return
     if shutil.which("cmake") is None:
         raise RuntimeError("Install CMake before building the melody tools.")
+    metal = ["xcrun", "metal", "--version"]
+    if subprocess.run(metal, capture_output=True).returncode:
+        print("Downloading the Xcode Metal Toolchain", flush=True)
+        subprocess.run(["xcodebuild", "-downloadComponent", "MetalToolchain"], check=True)
+        subprocess.run(metal, check=True)
     with tempfile.TemporaryDirectory(prefix="vibeplayer-sheetsage-") as work:
         source = Path(work) / "source"
         build = Path(work) / "build"
@@ -52,8 +57,8 @@ def main():
     if (platform.system(), platform.machine()) != ("Darwin", "arm64"):
         parser.error("Run this command on an Apple silicon Mac.")
     args.directory.mkdir(parents=True, exist_ok=True)
-    download_repo("botp/YuE2-GGUF", WEIGHTS_REVISION, WEIGHTS, args.directory)
     install_transcriber(args.directory)
+    download_repo("botp/YuE2-GGUF", WEIGHTS_REVISION, WEIGHTS, args.directory)
     print(f"Melody tools installed in {args.directory}")
 
 

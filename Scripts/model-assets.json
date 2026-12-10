@@ -108,6 +108,11 @@
       }
     }
   },
+  "mac_runtime": {
+    "url": "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.6/audio-v0.9.6-lib-macos-arm64-metal.tar.gz",
+    "sha256": "5ad1ee3534c4f53b43a87b9c46105224122fb435fb3abc5938f0cf4b8d6db864",
+    "library": "./libs/libaudiocpp.0.1.0.dylib"
+  },
   "spec": {
     "url": "https://raw.githubusercontent.com/0xShug0/audio.cpp/04a37f2e80ff2dbcdd84cc67848a970bd02a73e0/model_specs/yue2.json",
     "sha256": "e9a7d0c5e5b7e211a27dfeb757d7d3104ac02952000c46c186c48bc116fdef33"

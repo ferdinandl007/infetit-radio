@@ -64,6 +64,17 @@ Pass `--bundle-id YOUR_BUNDLE_ID` if you changed the bundle identifier for signi
 
 The installer verifies SHA-256 hashes and downloads from pinned Hugging Face revisions. The [infetit radio Core ML repository](https://huggingface.co/ferdinandl007/vibeplayer-yue2-coreml) supplies the compiled bundles. The original publishers supply the GGUF and LFM3 weights. The music and reference weights are under CC BY-NC 4.0, and LFM3 uses the [LFM Open License](https://huggingface.co/LiquidAI/LFM3-1.7B-MLX-4bit).
 
+### Command-line setup on Mac
+
+With Xcode, Python 3, and CMake installed, run these commands from the repository root.
+
+```sh
+python3 Scripts/install_models.py --cli
+"$HOME/.local/bin/vibeplayer-music" --help
+```
+
+Setup downloads the required models and runtime and builds the CLI and melody transcriber. Follow the [CLI guide](Docs/agent-music.md#use-a-recording-as-a-melody-reference) to turn a recording into a melody guide and render a new take.
+
 ### Build the app
 
 1. Open `VibePlayer.xcodeproj` in Xcode.

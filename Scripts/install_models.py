@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install the pinned infetit radio models on an Apple silicon Mac or a paired iPhone/iPad."""
+"""Set up infetit radio or its standalone music CLI on Apple silicon."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -8,8 +8,10 @@ import hashlib
 import json
 from pathlib import Path
 import platform
+import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 from urllib.parse import quote
 
@@ -120,21 +122,74 @@ def build_mac():
     install_directory(app, Path.home() / "Applications/infetit radio.app")
 
 
+def install_source(lock, name, location):
+    source = lock["sources"][name]
+    download_repo(source["repo"], source["revision"], source["files"], location)
+
+
+def install_native_models(lock, native):
+    download(lock["spec"]["url"], native / "yue2.json", lock["spec"]["sha256"])
+    install_source(lock, "native", native / "weights")
+
+
+def install_mac_runtime(release, native):
+    for name in ("libaudiocpp-pcm-fast.dylib", "libaudiocpp-pcm.dylib", "libaudiocpp.dylib"):
+        if (native / name).is_file():
+            return
+
+    archive = CACHE / release["url"].rsplit("/", 1)[-1]
+    download(release["url"], archive, release["sha256"])
+    native.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(archive, "r:gz") as bundle, tempfile.TemporaryDirectory(dir=native) as temp:
+        library = bundle.getmember(release["library"])
+        if not library.isfile():
+            raise RuntimeError("The audio.cpp release does not contain the expected Metal library.")
+        with bundle.extractfile(library) as source:
+            staged = Path(temp) / "libaudiocpp.dylib"
+            with staged.open("wb") as output:
+                shutil.copyfileobj(source, output)
+            staged.chmod(library.mode & 0o777)
+            staged.replace(native / staged.name)
+
+
+def install_cli(lock):
+    build = ["swift", "build", "--package-path", str(ROOT / "Packages/YuE2Kit"), "-c", "release"]
+    subprocess.run(build + ["--product", "vibeplayer-music"], check=True)
+    bin_path = Path(subprocess.check_output(build + ["--show-bin-path"], text=True).strip())
+
+    native = SUPPORT / "YuE2NativeAssets"
+    subprocess.run([sys.executable, str(ROOT / "Scripts/install_melody_tools.py"),
+                    "--directory", str(native / "Reference")], check=True)
+    install_native_models(lock, native)
+    install_mac_runtime(lock["mac_runtime"], native)
+
+    destination = Path.home() / ".local/bin/vibeplayer-music"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=destination.parent) as temp:
+        staged = Path(temp) / destination.name
+        shutil.copy2(bin_path / destination.name, staged)
+        staged.replace(destination)
+    print('Ready. Run "$HOME/.local/bin/vibeplayer-music" --help to get started.')
+
+
 def install(lock, args):
+    if args.cli:
+        install_cli(lock)
+        return
+
     target = "ios" if args.device else "macos"
     root = CACHE / "ios" if args.device else SUPPORT
     coreml_models(lock, target, root / "YuE2MetalAssets", args.coreml_source)
 
     native = root / "YuE2NativeAssets"
-    download(lock["spec"]["url"], native / "yue2.json", lock["spec"]["sha256"])
+    install_native_models(lock, native)
     sources = lock["sources"]
     writer = root / "VibePlayer/Songwriting" / sources["songwriting"]["revision"]
-    groups = {"native": native / "weights", "songwriting": writer}
+    groups = {"songwriting": writer}
     if args.all:
         groups.update(precision=native / "weights", reference=native / "Reference")
     for name, location in groups.items():
-        source = sources[name]
-        download_repo(source["repo"], source["revision"], source["files"], location)
+        install_source(lock, name, location)
 
     if args.device:
         provision(args.device, args.bundle_id, root)
@@ -148,6 +203,8 @@ def main():
     options = parser.add_mutually_exclusive_group()
     options.add_argument("--device", help="Provision an iPhone or iPad where infetit radio has already been run from Xcode.")
     options.add_argument("--build-app", action="store_true", help="Also build and install the Mac app in ~/Applications.")
+    options.add_argument("--cli", action="store_true",
+                         help="Install the standalone CLI and its rendering and melody transcription assets.")
     parser.add_argument("--all", action="store_true", help="Include full-precision and reference audio weights on Mac.")
     parser.add_argument("--bundle-id", default="com.vibeplayer.app", help="Bundle ID used to sign the iPhone or iPad build.")
     parser.add_argument("--coreml-source", type=Path, help="Use a local copy of the matching published Core ML bundle.")
@@ -156,6 +213,8 @@ def main():
         parser.error("Run this command on an Apple silicon Mac.")
     if args.device and args.all:
         parser.error("--all is for the Mac models.")
+    if args.cli and (args.all or args.coreml_source is not None):
+        parser.error("--cli installs everything the standalone CLI needs. Omit --all and --coreml-source.")
     if args.device or args.build_app:
         subprocess.run(["xcodebuild", "-version"], check=True)
 
@@ -169,5 +228,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
+    except (OSError, RuntimeError, subprocess.CalledProcessError, tarfile.TarError) as error:
         sys.exit(f"infetit radio setup: {error}")
