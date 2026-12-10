@@ -24,11 +24,13 @@ First turn a recording into editable ABC notation, then use it to guide a new ar
   --seconds 20 --out melody-preview
 ```
 
-Check the notes in `melody.abc` before rendering. Open `melody-preview/song.wav` to listen. Leave out `--seconds 20` for a longer take and choose a fresh output directory.
+Check the notes in `melody.abc` before rendering. If SheetSage2 reports that a note cannot be represented on the decoded subbeat grid, try a shorter excerpt with a clear lead melody or supply an ABC score directly.
+
+Open `melody-preview/song.wav` to check how closely the take follows the melody. YuE2 uses the score as a guide and can vary the notes and timing. The `score.abc` in the output directory is a copy of the supplied guide for that take. Leave out `--seconds 20` for a longer take and choose a fresh output directory.
 
 For sung vocals, add `--lyrics lyrics.txt` with the words you want sung and describe the voice in `--style`, for example `"acoustic soul, warm breathy alto"`. Transcription extracts notes and timing. Speaker selection and voice cloning from a recording are unavailable.
 
-For a remix based on the recording itself, the Mac app's **Create → Reference** can use it as musical context with the [optional reference encoder](../Packages/YuE2Kit/README.md#reference-recordings-on-mac).
+The Mac development build can use a recording as the opening context for a remix in **Create → Reference** with the [optional reference encoder](../Packages/YuE2Kit/README.md#reference-recordings-on-mac). In the Mac App Store build, use **Create → Melody → Open ABC** to import a score from the standalone CLI.
 
 ## Compose and revise
 
